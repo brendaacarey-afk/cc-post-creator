@@ -1,3 +1,4 @@
+import { useState, type FormEvent } from "react";
 import { NavLink, Outlet, Link } from "react-router";
 import clsx from "clsx";
 import { ArrowUpRight, LogOut } from "lucide-react";
@@ -8,7 +9,7 @@ import { LogoMark } from "./Logo";
 const CC_OS_URL = (import.meta.env.VITE_CC_OS_URL as string | undefined) || "https://os.carey-creative.com";
 
 export function Layout() {
-  const { user, signIn, signOut } = useAuth();
+  const { user, signOut } = useAuth();
   const nav = ({ isActive }: { isActive: boolean }) =>
     clsx(
       "whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition-colors sm:px-3.5",
@@ -48,33 +49,96 @@ export function Layout() {
                 <span className="hidden sm:inline">Sign out</span>
                 <LogOut size={14} className="sm:hidden" />
               </button>
-            ) : user === null ? (
-              <button type="button" onClick={signIn} className="btn btn-dark btn-sm">
-                Sign in
-              </button>
             ) : null}
           </div>
         </div>
       </header>
       <main>
-        <Outlet />
+        {user === undefined ? <Spinner /> : user === null ? <SignInGate /> : !user.isStaff ? <NoAccess /> : <Outlet />}
       </main>
     </div>
   );
 }
 
-export function SignInGate({ action }: { action: string }) {
-  const { signIn } = useAuth();
+const GOOGLE_ENABLED = import.meta.env.VITE_ENABLE_GOOGLE === "true";
+
+/** Sign in with a CC OS account (same email and password as os.carey-creative.com). */
+export function SignInGate() {
+  const { signInWithPassword, signInWithGoogle } = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(await signInWithPassword(email, password));
+    setBusy(false);
+  }
+
+  return (
+    <div className="mx-auto max-w-sm px-5 py-20">
+      <div className="eyebrow text-center">Carey Creative team</div>
+      <h1 className="mt-3 text-center text-3xl font-black tracking-tight">Sign in with CC OS</h1>
+      <p className="mt-3 text-center text-ink-600">Use the same email and password you use for CC OS.</p>
+      <form onSubmit={submit} className="card mt-8 space-y-4 p-6">
+        <div>
+          <label className="label" htmlFor="email">
+            Email
+          </label>
+          <input id="email" type="email" autoComplete="email" required className="field" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </div>
+        <div>
+          <div className="flex items-baseline justify-between">
+            <label className="label" htmlFor="password">
+              Password
+            </label>
+            <a href={`${CC_OS_URL}/auth`} className="text-xs font-semibold text-indigo-700 hover:underline">
+              Forgot it? Reset in CC OS
+            </a>
+          </div>
+          <input
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            className="field"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+        {error && <p className="text-sm font-semibold text-[#9a3c12]">{error}</p>}
+        <button type="submit" className="btn btn-primary w-full" disabled={busy}>
+          {busy ? "Signing in…" : "Sign in →"}
+        </button>
+        {GOOGLE_ENABLED && (
+          <button type="button" className="btn btn-ghost w-full" onClick={signInWithGoogle}>
+            Continue with Google
+          </button>
+        )}
+      </form>
+    </div>
+  );
+}
+
+export function NoAccess() {
+  const { user, signOut } = useAuth();
   return (
     <div className="mx-auto max-w-md px-5 py-24 text-center">
-      <div className="eyebrow">Sign in required</div>
-      <h1 className="mt-3 text-3xl font-black tracking-tight">Sign in to {action}</h1>
+      <div className="eyebrow">No access</div>
+      <h1 className="mt-3 text-3xl font-black tracking-tight">This tool is for the Carey Creative team</h1>
       <p className="mt-3 text-ink-600">
-        Your mockups stay tied to your account, so you can edit them later and see what clients said.
+        {user?.email ?? "This account"} doesn't have the admin or team role in CC OS. An admin can change that in CC OS.
       </p>
-      <button type="button" onClick={signIn} className="btn btn-primary mt-8">
-        Continue with Google →
-      </button>
+      <div className="mt-8 flex justify-center gap-2">
+        <a href={CC_OS_URL} className="btn btn-dark">
+          Go to CC OS →
+        </a>
+        <button type="button" onClick={signOut} className="btn btn-ghost">
+          Sign out
+        </button>
+      </div>
     </div>
   );
 }

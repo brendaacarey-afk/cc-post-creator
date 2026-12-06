@@ -110,12 +110,12 @@ function extFor(blob: Blob): string {
 async function uploadMedia(userId: string, postId: string, name: string, src: string): Promise<string> {
   const blob = await fetch(src).then((r) => r.blob());
   const path = `${userId}/${postId}/${name}-${uid().slice(0, 8)}.${extFor(blob)}`;
-  const { error } = await supabase!.storage.from("post-media").upload(path, blob, {
+  const { error } = await supabase!.storage.from("post-creator-media").upload(path, blob, {
     contentType: blob.type || undefined,
     upsert: false,
   });
   if (error) throw error;
-  return supabase!.storage.from("post-media").getPublicUrl(path).data.publicUrl;
+  return supabase!.storage.from("post-creator-media").getPublicUrl(path).data.publicUrl;
 }
 
 /* ------------------------------------------------------------------ */
@@ -185,10 +185,10 @@ export async function savePost(draft: PostDraft, existingId?: string): Promise<s
   const row = { ...toRow({ ...draft, slides, avatarUrl }), updated_at: now };
 
   if (existingId) {
-    const { error } = await supabase.from("posts").update(row).eq("id", id);
+    const { error } = await supabase.from("pc_posts").update(row).eq("id", id);
     if (error) throw error;
   } else {
-    const { error } = await supabase.from("posts").insert({ ...row, id, user_id: userId });
+    const { error } = await supabase.from("pc_posts").insert({ ...row, id, user_id: userId, created_at: now });
     if (error) throw error;
   }
   return id;
@@ -197,7 +197,7 @@ export async function savePost(draft: PostDraft, existingId?: string): Promise<s
 /** Owner view: full post for editing. */
 export async function loadPost(id: string): Promise<Post | null> {
   if (!supabase) return (await get<Post>(LP + id)) ?? null;
-  const { data, error } = await supabase.from("posts").select("*").eq("id", id).maybeSingle();
+  const { data, error } = await supabase.from("pc_posts").select("*").eq("id", id).maybeSingle();
   if (error) throw error;
   return data ? fromRow(data as PostRow) : null;
 }
@@ -205,7 +205,7 @@ export async function loadPost(id: string): Promise<Post | null> {
 /** Client view: anyone with the link. Internal notes are stripped unless shared. */
 export async function loadSharedPost(id: string): Promise<Post | null> {
   if (!supabase) return loadPost(id);
-  const { data, error } = await supabase.rpc("get_shared_post", { p_id: id });
+  const { data, error } = await supabase.rpc("pc_get_shared_post", { p_id: id });
   if (error) throw error;
   const row = Array.isArray(data) ? data[0] : data;
   return row ? fromRow(row as PostRow) : null;
@@ -219,13 +219,8 @@ export async function listMyPosts(): Promise<PostSummary[]> {
     );
     return out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return [];
-  const { data, error } = await supabase
-    .from("posts_with_counts")
-    .select("*")
-    .eq("user_id", auth.user.id)
-    .order("updated_at", { ascending: false });
+  // One shared library for the whole team (access is limited to CC OS admin and team roles).
+  const { data, error } = await supabase.from("pc_posts_with_counts").select("*").order("updated_at", { ascending: false });
   if (error) throw error;
   return (data as PostRow[]).map((r) => summarize(fromRow(r), r.open_comments ?? 0));
 }
@@ -236,7 +231,7 @@ export async function deletePost(id: string): Promise<void> {
     await del(LF + id);
     return;
   }
-  const { error } = await supabase.from("posts").delete().eq("id", id);
+  const { error } = await supabase.from("pc_posts").delete().eq("id", id);
   if (error) throw error;
 }
 
@@ -253,13 +248,13 @@ export async function setStatus(id: string, status: PostStatus): Promise<void> {
     if (p) await set(LP + id, { ...p, status, updatedAt: new Date().toISOString() });
     return;
   }
-  const { error } = await supabase.from("posts").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
+  const { error } = await supabase.from("pc_posts").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) throw error;
 }
 
 export async function listFeedback(postId: string): Promise<Feedback[]> {
   if (!supabase) return localFeedback(postId);
-  const { data, error } = await supabase.rpc("get_post_feedback", { p_id: postId });
+  const { data, error } = await supabase.rpc("pc_get_post_feedback", { p_id: postId });
   if (error) throw error;
   return ((data as Record<string, unknown>[]) ?? []).map((r) => ({
     id: r.id as string,
@@ -299,7 +294,7 @@ export async function submitFeedback(input: {
     if (input.kind === "changes") await setStatus(input.postId, "changes_requested");
     return;
   }
-  const { error } = await supabase.rpc("submit_feedback", {
+  const { error } = await supabase.rpc("pc_submit_feedback", {
     p_post_id: input.postId,
     p_slide_index: input.slideIndex,
     p_author_name: authorName,
@@ -318,7 +313,7 @@ export async function resolveFeedback(postId: string, feedbackId: string, resolv
     );
     return;
   }
-  const { error } = await supabase.from("post_feedback").update({ resolved }).eq("id", feedbackId);
+  const { error } = await supabase.from("pc_post_feedback").update({ resolved }).eq("id", feedbackId);
   if (error) throw error;
 }
 
@@ -340,14 +335,18 @@ export async function generateCopy(input: {
   clientName?: string;
 }): Promise<CopyVariant[]> {
   if (!supabase) {
-    throw new Error("AI copy needs the Supabase backend. It is off in local demo mode.");
+    throw new Error("AI copy needs the CC OS sign-in. It is off in local demo mode.");
   }
-  const { data, error } = await supabase.functions.invoke("generate-copy", { body: input });
-  if (error) {
-    const ctx = (error as { context?: Response }).context;
-    if (ctx?.status === 429) throw new Error("Too many requests. Wait a moment and try again.");
-    throw new Error("Couldn't generate copy. Try again.");
-  }
-  if (data?.error) throw new Error(String(data.error));
-  return (data?.variants ?? []) as CopyVariant[];
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error("Sign in again to use AI copy.");
+  const res = await fetch("/api/generate-copy", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (res.status === 429) throw new Error("Too many requests. Wait a moment and try again.");
+  if (!res.ok) throw new Error(body?.error ? String(body.error) : "Couldn't generate copy. Try again.");
+  return (body?.variants ?? []) as CopyVariant[];
 }

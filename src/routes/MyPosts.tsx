@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import clsx from "clsx";
 import { Copy, ExternalLink, MessageSquare, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
-import { SignInGate, Spinner } from "@/components/Layout";
+import { Spinner } from "@/components/Layout";
 import { StatusPill } from "@/components/StatusPill";
 import { Media } from "@/components/previews/shared";
 import { getFormat } from "@/lib/formats";
@@ -110,7 +110,6 @@ export function MyPosts() {
   }, [posts, filter, q]);
 
   if (user === undefined) return <Spinner />;
-  if (user === null) return <SignInGate action="see your posts" />;
 
   return (
     <div className="mx-auto max-w-[1280px] px-5 pb-24 pt-12 sm:px-8">

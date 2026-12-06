@@ -1,5 +1,0 @@
-# Set project_id to your Supabase project ref after `supabase link`.
-project_id = "cc-post-creator"
-
-[functions.generate-copy]
-verify_jwt = true
