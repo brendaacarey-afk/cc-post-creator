@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+/* Carey Creative Design System tokens (claude.ai design system artifact, tokens.json). */
+@theme {
+  --font-sans: "Satoshi", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-ink-950: #0b0b09;
+  --color-ink-800: #1a1a17;
+  --color-ink-600: #4a4a45;
+  --color-ink-400: #8c8c86;
+  --color-ink-200: #d8d3c8;
+  --color-oat-100: #eee9df;
+  --color-cream-50: #f8f3ec;
+  --color-paper: #ffffff;
+  --color-indigo-700: #5647c7;
+  --color-indigo-500: #6b5ce7;
+  --color-indigo-300: #8c82ef;
+  --color-indigo-100: #e4e1fb;
+  --color-orange-700: #e8632e;
+  --color-orange-500: #ffa33a;
+  --color-orange-hover: #ff8f14;
+  --color-orange-100: #ffe6cb;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+
+  --shadow-card: 0 1px 2px rgba(11, 11, 9, 0.04), 0 8px 24px rgba(11, 11, 9, 0.06);
+  --shadow-card-lg: 0 4px 8px rgba(11, 11, 9, 0.05), 0 24px 48px rgba(11, 11, 9, 0.1);
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--color-cream-50);
+    color: var(--color-ink-950);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-indigo-500);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-orange-100);
+  }
+}
+
+@layer components {
+  .eyebrow {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ink-600);
+  }
+  .label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-600);
+    margin-bottom: 0.5rem;
+  }
+  .field {
+    width: 100%;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-ink-200);
+    background: var(--color-paper);
+    padding: 0.625rem 0.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .field:hover {
+    border-color: var(--color-ink-400);
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--color-indigo-500);
+    box-shadow: 0 0 0 3px var(--color-indigo-100);
+  }
+  .card {
+    background: var(--color-paper);
+    border: 1px solid var(--color-ink-200);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-sm);
+    padding: 0.625rem 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: background-color 0.15s, transform 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .btn-primary {
+    background: var(--color-orange-500);
+    color: var(--color-ink-950);
+  }
+  .btn-primary:hover {
+    background: var(--color-orange-hover);
+  }
+  .btn-dark {
+    background: var(--color-ink-950);
+    color: var(--color-cream-50);
+  }
+  .btn-dark:hover {
+    background: var(--color-ink-800);
+  }
+  .btn-secondary {
+    background: var(--color-indigo-500);
+    color: var(--color-paper);
+  }
+  .btn-secondary:hover {
+    background: var(--color-indigo-700);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--color-ink-950);
+    border: 1px solid var(--color-ink-200);
+  }
+  .btn-ghost:hover {
+    border-color: var(--color-ink-400);
+    background: var(--color-paper);
+  }
+  .btn-sm {
+    padding: 0.4rem 0.7rem;
+    font-size: 0.7rem;
+  }
+  .link {
+    color: var(--color-indigo-700);
+    font-weight: 600;
+  }
+  .link:hover {
+    text-decoration: underline;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 999px;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+}
+
+/* Platform preview chrome uses the platforms' own system font, not the brand font. */
+.platform {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
