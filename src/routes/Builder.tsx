@@ -7,7 +7,7 @@ import { SlideManager } from "@/components/SlideManager";
 import { CopyGenerator } from "@/components/CopyGenerator";
 import { FeedbackList } from "@/components/FeedbackList";
 import { StatusPill } from "@/components/StatusPill";
-import { SignInGate, Spinner } from "@/components/Layout";
+import { Spinner } from "@/components/Layout";
 import { NotFound } from "./NotFound";
 import { CTAS, FORMATS, getFormat, isFormatId, type FormatId } from "@/lib/formats";
 import { emptyDraft, type Feedback, type PostDraft, type PostStatus } from "@/lib/types";
@@ -191,7 +191,6 @@ export function Builder() {
   }
 
   if (user === undefined) return <Spinner />;
-  if (user === null) return <SignInGate action={id ? "edit this post" : "build a mockup"} />;
   if (missing) return <NotFound message="This post doesn't exist, or it belongs to another account." />;
   if (!draft) return <Spinner label="Loading post" />;
 
