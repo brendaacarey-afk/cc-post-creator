@@ -135,7 +135,7 @@ export function Review() {
           )}
 
           <section className="card mt-6 p-5 sm:p-6">
-            <h2 className="text-lg font-bold">Your feedback</h2>
+            <h2 className="text-lg font-bold">Any feedback?</h2>
             <p className="mt-1 text-sm text-ink-600">Leave a note, ask for changes, or approve it to run.</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-[200px_1fr]">
               <div>
